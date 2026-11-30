@@ -3844,18 +3844,13 @@ function showBoard(o) {
     const nsc = draw();
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
     const go = el.querySelector(".sbgo"); if (go) try { go.focus({ preventScroll: true }); } catch (e) {}
-    // Bring my row (and the level I just passed) into view.
-    requestAnimationFrame(() => {
-      const me = el.querySelector("#sbme"); if (!me) return;
-      const r = me.getBoundingClientRect(), s = nsc.getBoundingClientRect();
-      if (r.bottom > s.bottom || r.top < s.top + 60) nsc.scrollTop += r.top - s.top - s.height / 2 + r.height / 2;
-      const bx = me.querySelector(".bx.new");
-      if (bx) { const b = bx.getBoundingClientRect(); if (b.right > s.right - 70) nsc.scrollLeft += b.right - s.right + s.width / 3; }
-    });
+    // The board always opens scrolled to the top so the top players are visible (my row keeps its highlight and YOU tag, but is never scrolled to).
+    nsc.scrollTop = 0;
+    requestAnimationFrame(() => { nsc.scrollTop = 0; });
     const opened = Date.now();
     const off = cloudMode() ? DB.onBoard(() => { if (el.isConnected) draw(); }) : null;
     const close = () => { if (!el.isConnected) return; if (off) off(); el.remove(); if (SB === api) SB = null; res(); };
-    const api = { close, key: () => { if (Date.now() - opened < 450) return; SFX.step(); close(); } };
+    const api = { close, redraw: () => draw(), el, key: () => { if (Date.now() - opened < 450) return; SFX.step(); close(); } };
     SB = api;
     el.addEventListener("click", e => { if (e.target.closest('[data-sb="go"]') && Date.now() - opened > 250) { SFX.step(); close(); } });
   });
@@ -4256,7 +4251,7 @@ setTimeout(() => {
 try { const sp = parseFloat(new URLSearchParams(location.search).get("timerSpeed")); if (sp > 0) G.timeScale = sp; } catch (e) {}
 
 window.showStrengthBoost = showStrengthBoost;
-window.__MVM = { G, Cine, Music, RecAudio, get AC() { return AC; }, beginLevel, winLevel, loseFlow, timeUp, runTitle, devSolve, store, TUNE, LV_INFO, EP_INFO, LVS, Progress, normName, rosterCsv, openBoard, get DB() { return DB; }, timerRunning, unlocked, setAnim: v => { ANIM = v; }, cancelFlows: () => ++flowTok, teacherScreen, teacherCloudScreen, teacherJumpPanel };
+window.__MVM = { get SB() { return SB; }, G, Cine, Music, RecAudio, get AC() { return AC; }, beginLevel, winLevel, loseFlow, timeUp, runTitle, devSolve, store, TUNE, LV_INFO, EP_INFO, LVS, Progress, normName, rosterCsv, openBoard, get DB() { return DB; }, timerRunning, unlocked, setAnim: v => { ANIM = v; }, cancelFlows: () => ++flowTok, teacherScreen, teacherCloudScreen, teacherJumpPanel };
 window.__DD = { Cine, go(ep, lv) { flowTok++; Cine.hide(); G.overlay = null; G.started = true; G.episode = ep; newLevel(lv || 0, false); }, G, EPISODES, penalty: () => penalty(), render: () => render(), setTimeScale: v => { G.timeScale = v; }, act, analyze, genLevel, newLevel, LEVELS, LEVELS_EP, nextMove, setAnim: v => { ANIM = v; }, setLock: () => { lockUntil = 0; },
   loadProblem(A, B, dA, dB) { G.overlay = null; G.problems[G.probIdx] = { A: String(A), B: String(B), dA: dA || 0, dB: dB || 0 }; startProblem(); }, state: () => { const P = G.P; return P && { episode: G.episode, level: G.level, timeLeft: G.timeLeft, overlay: G.overlay && G.overlay.type, phase: P.phase, sel: P.sel, k: P.k, idx: P.idx, total: P.seq.length, next: P.seq[P.idx] ? Object.assign({}, P.seq[P.idx]) : null, carries: P.carries, scar: P.scar, strength: G.strength, pens: P.pens, msg: P.msg, A: P.A, B: P.B, dA: P.dA, dB: P.dB, decSel: P.decSel, decP: P.decP, drag: dragSources(), dispA: P.dispA, dispB: P.dispB, L: P.L, product: P.an.product, final: P.final, prod: P.prod }; } };
 })();
