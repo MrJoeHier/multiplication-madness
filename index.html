@@ -3844,9 +3844,21 @@ function showBoard(o) {
     const nsc = draw();
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
     const go = el.querySelector(".sbgo"); if (go) try { go.focus({ preventScroll: true }); } catch (e) {}
-    // The board always opens scrolled to the top so the top players are visible (my row keeps its highlight and YOU tag, but is never scrolled to).
-    nsc.scrollTop = 0;
-    requestAnimationFrame(() => { nsc.scrollTop = 0; });
+    // The board always opens at the top (the leaders are visible), scrolled sideways just far enough that the farthest level any visible top row has
+    // reached is in view. Rank + name stay frozen on the left, the total on the right. My row keeps its highlight and YOU tag but is never scrolled to.
+    const place = () => {
+      nsc.scrollTop = 0; nsc.scrollLeft = 0;
+      if (nsc.scrollWidth <= nsc.clientWidth + 1) return;
+      const sr = nsc.getBoundingClientRect(); let best = null, bi = -1;
+      el.querySelectorAll(".sbr").forEach(row => {
+        const r = row.getBoundingClientRect(); if (r.top >= sr.bottom - 8 || r.bottom <= sr.top) return; /* only the rows on screen at the top */
+        row.querySelectorAll("td.sbl").forEach((td, i) => { if (i > bi && td.querySelector(".bx.on")) { bi = i; best = td; } });
+      });
+      if (!best) return;
+      const tot = el.querySelector(".sbt thead th.sbtot"), edge = (tot ? tot.getBoundingClientRect().left : sr.right) - 6, over = best.getBoundingClientRect().right - edge;
+      if (over > 0) nsc.scrollLeft += over;
+    };
+    place(); requestAnimationFrame(() => { place(); });
     const opened = Date.now();
     const off = cloudMode() ? DB.onBoard(() => { if (el.isConnected) draw(); }) : null;
     const close = () => { if (!el.isConnected) return; if (off) off(); el.remove(); if (SB === api) SB = null; res(); };
